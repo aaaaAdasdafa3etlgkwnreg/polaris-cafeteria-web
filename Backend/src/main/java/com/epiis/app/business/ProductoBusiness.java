@@ -79,6 +79,7 @@ public class ProductoBusiness {
         producto.setPrecioBase(dto.getPrecioBase());
         producto.setDescripcion(dto.getDescripcion());
         producto.setImagenUrl(dto.getImagenUrl());
+        producto.setStock(dto.getStock() != null && dto.getStock() >= 0 ? dto.getStock() : 50);
         producto.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         producto.setUpdatedAt(producto.getCreatedAt());
 
@@ -157,6 +158,11 @@ public class ProductoBusiness {
         producto.setPrecioBase(dto.getPrecioBase());
         producto.setDescripcion(dto.getDescripcion());
         producto.setImagenUrl(dto.getImagenUrl());
+        if (dto.getStock() != null && dto.getStock() >= 0) {
+            producto.setStock(dto.getStock());
+        } else if (producto.getStock() == null) {
+            producto.setStock(50);
+        }
         producto.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
 
         productoRepository.save(producto);
@@ -204,6 +210,7 @@ public class ProductoBusiness {
         dto.setPrecioBase(p.getPrecioBase());
         dto.setDescripcion(p.getDescripcion());
         dto.setImagenUrl(p.getImagenUrl());
+        dto.setStock(p.getStock() != null ? p.getStock() : 0);
         dto.setCreatedAt(p.getCreatedAt() != null ? new Date(p.getCreatedAt().getTime()) : null);
         dto.setUpdatedAt(p.getUpdatedAt() != null ? new Date(p.getUpdatedAt().getTime()) : null);
         return dto;

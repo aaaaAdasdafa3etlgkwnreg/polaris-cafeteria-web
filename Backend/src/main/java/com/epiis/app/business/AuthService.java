@@ -1,33 +1,35 @@
 package com.epiis.app.business;
 
-// ✅ ARCHIVO NUEVO - Crear aquí: src/main/java/com/epiis/app/business/AuthService.java
-
-import java.sql.Timestamp;
-import java.util.Date;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.epiis.app.JwtService;
 import com.epiis.app.dataaccess.EmpleadoRepository;
 import com.epiis.app.dto.LoginRequest;
 import com.epiis.app.dto.LoginResponse;
 import com.epiis.app.entity.Empleado;
-import com.epiis.app.util.JwtUtil;
 
 @Service
 public class AuthService {
 
-    @Autowired
-    private EmpleadoRepository empleadoRepository;
+    private final EmpleadoRepository empleadoRepository;
+    private final JwtService jwtService;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     @Autowired
-    private JwtUtil jwtUtil;
+    public AuthService(EmpleadoRepository empleadoRepository,
+                       JwtService jwtService,
+                       BCryptPasswordEncoder passwordEncoder) {
+        this.empleadoRepository = empleadoRepository;
+        this.jwtService = jwtService;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     /**
-     * Autentica un empleado y genera un token JWT
+     * Autentica un empleado y genera un token JWT.
      */
     public LoginResponse login(LoginRequest request) {
-        // Validar que nombre y password no sean nulos
         if (request.getNombre() == null || request.getNombre().trim().isEmpty()) {
             return crearRespuestaError("El nombre de usuario es requerido");
         }
@@ -36,37 +38,31 @@ public class AuthService {
             return crearRespuestaError("La contraseña es requerida");
         }
 
-        // Buscar empleado por nombre
         Empleado empleado = empleadoRepository.findByNombre(request.getNombre().trim());
-
-        // Validar si existe
         if (empleado == null) {
             return crearRespuestaError("Usuario no encontrado");
         }
 
-        // Validar si está activo
-        if (!empleado.getEstado()) {
+        if (!Boolean.TRUE.equals(empleado.getEstado())) {
             return crearRespuestaError("Usuario inactivo");
         }
 
-        // Validar contraseña (en producción, usar BCryptPasswordEncoder)
-        if (!empleado.getPassword().equals(request.getPassword())) {
+        if (!passwordMatches(request.getPassword(), empleado.getPassword())) {
             return crearRespuestaError("Contraseña incorrecta");
         }
 
-        // Generar token JWT
-        String token = jwtUtil.generateToken(
+        String rol = empleado.getRol() != null ? empleado.getRol() : "EMPLEADO";
+        String token = jwtService.generateToken(
                 empleado.getIdEmpleado(),
                 empleado.getNombre(),
-                empleado.getRol()
+                rol
         );
 
-        // Crear respuesta exitosa
         LoginResponse response = new LoginResponse();
         response.setToken(token);
         response.setIdEmpleado(empleado.getIdEmpleado());
         response.setNombre(empleado.getNombre());
-        response.setRol(empleado.getRol());
+        response.setRol(rol);
         response.setEstado(empleado.getEstado());
         response.setMensaje("Login exitoso");
 
@@ -74,35 +70,28 @@ public class AuthService {
     }
 
     /**
-     * Valida un token y retorna los datos del empleado
+     * Valida un token y retorna los datos del empleado.
      */
     public LoginResponse validateToken(String token) {
-        // Validar que el token no sea nulo
         if (token == null || token.trim().isEmpty()) {
             return crearRespuestaError("Token no proporcionado");
         }
 
-        // Verificar si el token es válido
-        if (!jwtUtil.isTokenValid(token)) {
+        if (!jwtService.isTokenValid(token)) {
             return crearRespuestaError("Token inválido");
         }
 
-        // Verificar si el token ha expirado
-        if (jwtUtil.isTokenExpired(token)) {
+        if (jwtService.isTokenExpired(token)) {
             return crearRespuestaError("Token expirado");
         }
 
-        // Extraer idEmpleado del token
-        String idEmpleado = jwtUtil.getIdEmpleadoFromToken(token);
-
-        // Buscar empleado en BD
+        String idEmpleado = jwtService.getIdEmpleadoFromToken(token);
         Empleado empleado = empleadoRepository.findById(idEmpleado).orElse(null);
 
         if (empleado == null) {
             return crearRespuestaError("Empleado no encontrado");
         }
 
-        // Crear respuesta exitosa
         LoginResponse response = new LoginResponse();
         response.setToken(token);
         response.setIdEmpleado(empleado.getIdEmpleado());
@@ -114,9 +103,16 @@ public class AuthService {
         return response;
     }
 
-    /**
-     * Helper para crear respuestas de error
-     */
+    private boolean passwordMatches(String rawPassword, String storedPassword) {
+        if (rawPassword == null || storedPassword == null) {
+            return false;
+        }
+        if (storedPassword.startsWith("$2a$") || storedPassword.startsWith("$2b$") || storedPassword.startsWith("$2y$")) {
+            return passwordEncoder.matches(rawPassword, storedPassword);
+        }
+        return storedPassword.equals(rawPassword);
+    }
+
     private LoginResponse crearRespuestaError(String mensaje) {
         LoginResponse response = new LoginResponse();
         response.setToken(null);

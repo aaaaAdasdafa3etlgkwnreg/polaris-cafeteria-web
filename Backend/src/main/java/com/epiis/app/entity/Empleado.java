@@ -3,6 +3,7 @@ package com.epiis.app.entity;
 import java.sql.Timestamp;
 
 import com.epiis.app.generic.EntityGeneric;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,6 +23,7 @@ public class Empleado extends EntityGeneric {
     @Column(name = "\"nombre\"", nullable = false, length = 100)
     private String nombre;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "\"password\"", nullable = false, length = 100)
     private String password;
 

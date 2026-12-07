@@ -27,12 +27,16 @@ public class PedidoController {
         this.pedidoBusiness = pedidoBusiness;
     }
 
-    @PostMapping(value = "/insert", consumes = "application/json")
+    @PostMapping(value = {"", "/insert"}, consumes = "application/json")
     public ResponseEntity<?> insert(@RequestBody DtoPedido dto) {
         try {
             DtoPedido result = pedidoBusiness.insert(dto);
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("idPedido", result.getIdPedido()));
+                    .body(Map.of(
+                            "idPedido", result.getIdPedido(),
+                            "totalPagar", result.getTotalPagar(),
+                            "estado", result.getEstado()
+                    ));
         } catch (Exception ex) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("mensaje", "No se pudo registrar el pedido", "error", ex.getMessage()));

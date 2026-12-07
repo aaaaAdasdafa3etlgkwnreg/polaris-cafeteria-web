@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.epiis.app.dataaccess.EmpleadoRepository;
@@ -16,21 +17,47 @@ import com.epiis.app.entity.Empleado;
 @Service
 public class EmpleadoBusiness {
 
+    private final EmpleadoRepository empleadoRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
+
     @Autowired
-    private EmpleadoRepository empleadoRepository;
+    public EmpleadoBusiness(EmpleadoRepository empleadoRepository, BCryptPasswordEncoder passwordEncoder) {
+        this.empleadoRepository = empleadoRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     public boolean insert(DtoEmpleado dto) {
-        // 🚨 VALIDACIÓN ANTIDUPLICADOS: Evita guardar dos empleados con el mismo nombre
-        if (dto.getNombre() != null && empleadoRepository.existsByNombre(dto.getNombre().trim())) {
+        if (dto == null || dto.getNombre() == null || dto.getNombre().trim().isEmpty()) {
+            throw new IllegalArgumentException("El nombre del empleado es requerido");
+        }
+        if (dto.getPassword() == null || dto.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("La contraseña del empleado es requerida");
+        }
+
+        String nombreLimpio = dto.getNombre().trim();
+        if (empleadoRepository.existsByNombre(nombreLimpio)) {
             throw new IllegalArgumentException("Ya existe un empleado registrado con el nombre: " + dto.getNombre());
         }
 
         Empleado empleado = new Empleado();
-        empleado.setIdEmpleado(UUID.randomUUID().toString());
-        empleado.setNombre(dto.getNombre().trim());
-        empleado.setPassword(dto.getPassword());
-        empleado.setCreatedAt(new Timestamp(new Date().getTime()));
-        empleado.setUpdatedAt(new Timestamp(new Date().getTime()));
+        empleado.setIdEmpleado(
+                dto.getIdEmpleado() != null && !dto.getIdEmpleado().trim().isEmpty()
+                        ? dto.getIdEmpleado().trim()
+                        : UUID.randomUUID().toString()
+        );
+        empleado.setNombre(nombreLimpio);
+        empleado.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        String rolUpper = dto.getRol() != null ? dto.getRol().trim().toUpperCase() : "EMPLEADO";
+        if (!"SUPERADMIN".equals(rolUpper) && !"EMPLEADO".equals(rolUpper)) {
+            rolUpper = "EMPLEADO";
+        }
+        empleado.setRol(rolUpper);
+        empleado.setEstado(dto.getEstado() != null ? dto.getEstado() : true);
+
+        Timestamp ahora = new Timestamp(new Date().getTime());
+        empleado.setCreatedAt(ahora);
+        empleado.setUpdatedAt(ahora);
 
         empleadoRepository.save(empleado);
         return true;
@@ -44,12 +71,38 @@ public class EmpleadoBusiness {
             DtoEmpleado dto = new DtoEmpleado();
             dto.setIdEmpleado(e.getIdEmpleado());
             dto.setNombre(e.getNombre());
-            dto.setPassword(e.getPassword());
-            dto.setCreatedAt(new Date(e.getCreatedAt().getTime()));
-            dto.setUpdatedAt(new Date(e.getUpdatedAt().getTime()));
+            dto.setRol(e.getRol() != null ? e.getRol() : "EMPLEADO");
+            dto.setEstado(e.getEstado() != null ? e.getEstado() : true);
+            if (e.getCreatedAt() != null) {
+                dto.setCreatedAt(new Date(e.getCreatedAt().getTime()));
+            }
+            if (e.getUpdatedAt() != null) {
+                dto.setUpdatedAt(new Date(e.getUpdatedAt().getTime()));
+            }
             dtos.add(dto);
         }
 
         return dtos;
+    }
+
+    /**
+     * Valida credenciales soportando hashes BCrypt y registros legados en texto plano.
+     */
+    public boolean verifyPassword(String rawPassword, String storedPassword) {
+        if (rawPassword == null || storedPassword == null) {
+            return false;
+        }
+        if (isBcryptHash(storedPassword)) {
+            return passwordEncoder.matches(rawPassword, storedPassword);
+        }
+        return storedPassword.equals(rawPassword);
+    }
+
+    public String encodePassword(String rawPassword) {
+        return passwordEncoder.encode(rawPassword);
+    }
+
+    private boolean isBcryptHash(String value) {
+        return value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$");
     }
 }

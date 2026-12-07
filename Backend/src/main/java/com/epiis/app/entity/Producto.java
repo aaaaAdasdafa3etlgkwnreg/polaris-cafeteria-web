@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -22,7 +23,7 @@ public class Producto extends EntityGeneric {
     @Column(name = "\"idProducto\"")
     private String idProducto;
 
-    @ManyToOne(fetch = FetchType.LAZY) // 👈 OBLIGATORIO LAZY
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "\"idCategoria\"")
     private Categoria categoria;
 
@@ -38,6 +39,19 @@ public class Producto extends EntityGeneric {
     @Column(name = "\"descripcion\"")
     private String descripcion;
 
-    @Column(name = "\"imagen_url\"") 
+    @Column(name = "\"imagen_url\"")
     private String imagenUrl;
+
+    @Column(name = "\"stock\"", nullable = false)
+    private Integer stock = 50;
+
+    @PrePersist
+    protected void onCreateProducto() {
+        if (this.stock == null) {
+            this.stock = 50;
+        }
+        if (this.disponible == null) {
+            this.disponible = true;
+        }
+    }
 }
