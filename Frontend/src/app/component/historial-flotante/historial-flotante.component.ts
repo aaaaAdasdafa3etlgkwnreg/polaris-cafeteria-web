@@ -67,12 +67,10 @@ export class HistorialFlotanteComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.pedidoService.getAll().subscribe({
+    this.pedidoService.getByCliente(nombreCliente).subscribe({
       next: (response: any) => {
         this.loading = false;
-        const pedidosCliente = response.filter(
-          (p: any) => p.nombreCliente === nombreCliente
-        );
+        const pedidosCliente = Array.isArray(response) ? response : [];
 
         // ✅ Pedidos en proceso
         this.pedidosEnProceso = pedidosCliente.filter((p: any) =>

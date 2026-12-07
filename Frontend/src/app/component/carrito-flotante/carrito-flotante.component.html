@@ -1,4 +1,4 @@
-<div class="carrito-flotante" *ngIf="items.length > 0">
+<div class="carrito-flotante" *ngIf="items().length > 0">
   
   <!-- BOTÓN FLOTANTE -->
   <div class="carrito-btn" (click)="toggleDetalle()" title="Ver carrito">
@@ -17,7 +17,7 @@
 
     <!-- ITEMS -->
     <div class="panel-items">
-      <div *ngFor="let item of items; let i = index" class="item-card">
+      <div *ngFor="let item of items(); let i = index" class="item-card">
         
         <!-- NOMBRE Y DESCRIPCIÓN -->
         <div class="item-info">

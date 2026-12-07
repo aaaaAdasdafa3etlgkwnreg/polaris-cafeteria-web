@@ -6,21 +6,17 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-carritos',
   standalone: true,
-  imports: [CommonModule,RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './carritos.html',
   styleUrl: './carritos.css',
 })
 export class Carritos {
-   items: any[] = [];
+  constructor(private carrito: CarritoService) {}
 
-  constructor(
-    private carrito: CarritoService
-  ) {}
-
-  ngOnInit(): void {
-    this.items = this.carrito.obtenerItems();
+  get items(): any[] {
+    return this.carrito.items();
   }
-  
+
   aumentar(index: number) {
     this.carrito.aumentar(index);
   }
@@ -29,7 +25,6 @@ export class Carritos {
     this.carrito.disminuir(index);
   }
 
-
   eliminar(index: number) {
     this.carrito.eliminar(index);
   }
@@ -37,5 +32,4 @@ export class Carritos {
   total() {
     return this.carrito.total();
   }
-  
 }

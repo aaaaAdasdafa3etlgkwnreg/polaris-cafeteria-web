@@ -26,7 +26,10 @@ export class PedidoMonitorService {
   iniciarMonitoring(): void {
     interval(3000)
       .pipe(
-        switchMap(() => this.pedidoService.getAll())
+        switchMap(() => {
+          const nombreCliente = this.clienteService.getNombres();
+          return nombreCliente ? this.pedidoService.getByCliente(nombreCliente) : [];
+        })
       )
       .subscribe({
         next: (response: any) => {

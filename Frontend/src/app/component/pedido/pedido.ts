@@ -109,51 +109,66 @@ export class Pedido implements OnInit {
       return;
     }
 
-    // ✅ Construir payload del pedido CON el nombre del cliente logueado
+    const itemsPayload = this.carrito.map((item) => ({
+      idProducto: item.idProducto,
+      cantidad: item.cantidad,
+      toppings: item.toppings || [],
+      salsas: item.salsas || [],
+      acompanamientos: this.construirAcompanamientos(item),
+    }));
+
+    // Construir payload atómico del pedido con ítems (el backend recalcula el total desde BD)
     const pedidoPayload = {
-      nombreCliente: this.nombreClienteActual, // ✅ CRÍTICO: Usar nombre del cliente logueado
+      nombreCliente: this.nombreClienteActual,
       tipoPedido: this.tipoPedidoFb.value,
       metodoPago: this.metodoPagoFb.value,
       mesa: this.tipoPedidoFb.value === 'MESA' && this.mesaFb.value ? Number(this.mesaFb.value) : null,
       totalPagar: Number(String(this.totalPagarFb.value).replace(/[$,\s]/g, '')),
-      estado: 'ESPERA'
+      estado: 'ESPERA',
+      items: itemsPayload,
     };
 
     this.pedidoService.insert(pedidoPayload).subscribe({
       next: (res: any) => {
         const idPedido = res.idPedido;
-        console.log('✅ Pedido creado con ID:', idPedido);
 
-        // ✅ Limpiar localStorage para evitar conflictos
         localStorage.removeItem('idPedido');
         localStorage.removeItem('pedido');
-
-        // ✅ Guardar solo en sessionStorage (sesión actual)
         sessionStorage.setItem('idPedido', idPedido);
 
-        // ✅ Agregar items del carrito
-        this.carrito.forEach((item, index) => {
-          console.log(`📦 Insertando item ${index + 1}/${this.carrito.length}:`, item);
-          this.insertPedidoItem(idPedido, item);
-        });
-
-        // ✅ Limpiar carrito
+        // Limpiar carrito
         this.carritoService.limpiar();
         this.formPedido.reset();
         this.total = 0;
 
         this.notificationService.success('¡Pedido realizado exitosamente! ✅');
 
-        // ✅ Navegar a estado-pedido
         setTimeout(() => {
           this.router.navigate(['/estado-pedido']);
         }, 1000);
       },
       error: (err) => {
         console.error('Error al insertar pedido', err);
-        this.notificationService.error('Error al enviar el pedido');
+        this.notificationService.error(err?.error?.error || 'Error al enviar el pedido');
       }
     });
+  }
+
+  private construirAcompanamientos(item: any): string {
+    const partesAcomp: string[] = [];
+    if (item.toppings && Array.isArray(item.toppings) && item.toppings.length > 0) {
+      const toppingNames = item.toppings
+        .map((t: any) => (typeof t === 'string' ? t : t.nombre || t.name || String(t)))
+        .join(', ');
+      partesAcomp.push(`Toppings: ${toppingNames}`);
+    }
+    if (item.salsas && Array.isArray(item.salsas) && item.salsas.length > 0) {
+      const salsaNames = item.salsas
+        .map((s: any) => (typeof s === 'string' ? s : s.nombre || s.name || String(s)))
+        .join(', ');
+      partesAcomp.push(`Salsas: ${salsaNames}`);
+    }
+    return partesAcomp.join(' | ');
   }
 
   /**

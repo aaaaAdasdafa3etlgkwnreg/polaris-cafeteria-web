@@ -58,13 +58,11 @@ export class EstadoPedidoComponent implements OnInit, OnDestroy {
   cargarPedidosDelCliente(): void {
     this.cargando = true;
 
-    this.pedidoService.getAll().subscribe({
+    this.pedidoService.getByCliente(this.nombreCliente).subscribe({
       next: (response: any) => {
         this.cargando = false;
 
-        const pedidosCliente = response.filter(
-          (p: any) => p.nombreCliente === this.nombreCliente
-        );
+        const pedidosCliente = Array.isArray(response) ? response : [];
 
         this.pedidosActivos = pedidosCliente.filter((p: any) => {
           const estadoNormalizado = (p.estado || '').toUpperCase().trim();
