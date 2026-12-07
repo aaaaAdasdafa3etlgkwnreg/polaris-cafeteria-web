@@ -1,10 +1,12 @@
 package com.epiis.app.dto;
 
 import com.epiis.app.generic.DtoGeneric;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class DtoEmpleado extends DtoGeneric {
     private String idEmpleado;
     private String nombre;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     private String rol;
     private Boolean estado;

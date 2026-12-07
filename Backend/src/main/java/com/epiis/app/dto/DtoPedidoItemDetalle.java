@@ -10,9 +10,11 @@ import lombok.Setter;
 @Setter
 public class DtoPedidoItemDetalle {
     private String idItem;
+    private String idProducto;
     private String nombreProducto;
     private Integer cantidad;
     private BigDecimal precioUnitarioFinal;
+    private String acompanamientos;
     
     // ✅ NUEVOS CAMPOS PARA ACOMPAÑAMIENTOS
     private List<String> toppings;

@@ -9,9 +9,11 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import com.epiis.app.JwtService;
+import com.epiis.app.business.EmpleadoBusiness;
 import com.epiis.app.dataaccess.EmpleadoRepository;
 import com.epiis.app.dto.DtoEmpleado;
 import com.epiis.app.entity.Empleado;
@@ -25,9 +27,14 @@ public class EmpleadoController {
     private EmpleadoRepository empleadoRepository;
 
     @Autowired
+    private EmpleadoBusiness empleadoBusiness;
+
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
+
+    @Autowired
     private JwtService jwtService;
 
-    // 🔹 Clase interna para Login
     public static class LoginRequest {
         private String nombre;
         private String password;
@@ -38,7 +45,6 @@ public class EmpleadoController {
         public void setPassword(String password) { this.password = password; }
     }
 
-    // 🔹 1. LISTAR TODOS
     @GetMapping({"/getall", ""})
     public ResponseEntity<List<DtoEmpleado>> getAll() {
         List<Empleado> lista = empleadoRepository.findAll();
@@ -46,7 +52,6 @@ public class EmpleadoController {
             DtoEmpleado dto = new DtoEmpleado();
             dto.setIdEmpleado(emp.getIdEmpleado());
             dto.setNombre(emp.getNombre());
-            dto.setPassword(emp.getPassword());
             dto.setRol(emp.getRol() != null ? emp.getRol() : "EMPLEADO");
             dto.setEstado(emp.getEstado() != null ? emp.getEstado() : true);
             return dto;
@@ -55,20 +60,23 @@ public class EmpleadoController {
         return ResponseEntity.ok(dtoList);
     }
 
-    // 🔹 2. CREAR / INSERTAR
     @PostMapping({"/insert", ""})
     public ResponseEntity<?> insert(@RequestBody DtoEmpleado dto) {
         try {
-            Empleado emp = new Empleado();
-
-            if (dto.getIdEmpleado() != null && !dto.getIdEmpleado().trim().isEmpty()) {
-                emp.setIdEmpleado(dto.getIdEmpleado());
-            } else {
-                emp.setIdEmpleado(UUID.randomUUID().toString());
+            if (dto.getNombre() == null || dto.getNombre().trim().isEmpty()
+                    || dto.getPassword() == null || dto.getPassword().trim().isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Nombre y contraseña requeridos"));
             }
 
-            emp.setNombre(dto.getNombre());
-            emp.setPassword(dto.getPassword());
+            Empleado emp = new Empleado();
+            emp.setIdEmpleado(
+                    dto.getIdEmpleado() != null && !dto.getIdEmpleado().trim().isEmpty()
+                            ? dto.getIdEmpleado().trim()
+                            : UUID.randomUUID().toString()
+            );
+            emp.setNombre(dto.getNombre().trim());
+            emp.setPassword(passwordEncoder.encode(dto.getPassword()));
 
             String rolUpper = (dto.getRol() != null) ? dto.getRol().toUpperCase().trim() : "EMPLEADO";
             if (!rolUpper.equals("SUPERADMIN") && !rolUpper.equals("EMPLEADO")) {
@@ -90,7 +98,6 @@ public class EmpleadoController {
         }
     }
 
-    // 🔹 3. ACTUALIZAR / EDITAR
     @PutMapping({"/update", "/update/{id}", "/{id}"})
     public ResponseEntity<?> update(@PathVariable(required = false) String id, @RequestBody DtoEmpleado dto) {
         try {
@@ -106,10 +113,10 @@ public class EmpleadoController {
 
             Empleado emp = opt.get();
             if (dto.getNombre() != null && !dto.getNombre().trim().isEmpty()) {
-                emp.setNombre(dto.getNombre());
+                emp.setNombre(dto.getNombre().trim());
             }
             if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
-                emp.setPassword(dto.getPassword());
+                emp.setPassword(passwordEncoder.encode(dto.getPassword()));
             }
             if (dto.getRol() != null && !dto.getRol().trim().isEmpty()) {
                 String rolUpper = dto.getRol().toUpperCase().trim();
@@ -133,7 +140,6 @@ public class EmpleadoController {
         }
     }
 
-    // 🔹 4. CAMBIAR ESTADO / DESACTIVAR
     @PutMapping({"/desactivar/{id}", "/estado/{id}"})
     public ResponseEntity<?> cambiarEstado(@PathVariable String id) {
         try {
@@ -159,7 +165,6 @@ public class EmpleadoController {
         }
     }
 
-    // 🔹 5. LOGIN
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest body) {
         String nombre = body.getNombre();
@@ -169,8 +174,8 @@ public class EmpleadoController {
             return ResponseEntity.badRequest().body("Faltan parámetros");
         }
 
-        Empleado empleado = empleadoRepository.findByNombre(nombre);
-        if (empleado == null || !empleado.getPassword().equals(password)) {
+        Empleado empleado = empleadoRepository.findByNombre(nombre.trim());
+        if (empleado == null || !empleadoBusiness.verifyPassword(password, empleado.getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales incorrectas");
         }
 
@@ -178,12 +183,16 @@ public class EmpleadoController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("El usuario se encuentra inactivo");
         }
 
-        String token = jwtService.generateToken(nombre);
+        String rol = empleado.getRol() != null ? empleado.getRol() : "EMPLEADO";
+        String token = jwtService.generateToken(empleado.getIdEmpleado(), empleado.getNombre(), rol);
         return ResponseEntity.ok(Map.of(
             "token", token,
-            "rol", empleado.getRol() != null ? empleado.getRol() : "EMPLEADO"
+            "idEmpleado", empleado.getIdEmpleado(),
+            "nombre", empleado.getNombre(),
+            "rol", rol
         ));
     }
+
     @DeleteMapping({"/{id}", "/delete/{id}"})
     public ResponseEntity<?> delete(@PathVariable String id) {
         try {
@@ -194,8 +203,6 @@ public class EmpleadoController {
             }
 
             Empleado emp = opt.get();
-
-            // Protección en Backend: Impide eliminar al admin o roles SUPERADMIN
             if ("admin".equalsIgnoreCase(emp.getNombre()) || "SUPERADMIN".equalsIgnoreCase(emp.getRol())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "🚫 No es posible eliminar al SuperAdmin del sistema"));

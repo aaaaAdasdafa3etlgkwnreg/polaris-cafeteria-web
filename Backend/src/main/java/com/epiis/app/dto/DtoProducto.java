@@ -32,6 +32,9 @@ public class DtoProducto extends DtoGeneric {
     @JsonProperty("imagenUrl")
     private String imagenUrl;
 
+    @JsonProperty("stock")
+    private Integer stock;
+
     // --- ALIASES DE COMPATIBILIDAD CON FRONTEND (snake_case e id) ---
 
     @JsonProperty("id")
@@ -114,5 +117,13 @@ public class DtoProducto extends DtoGeneric {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public Integer getStock() {
+        return stock;
+    }
+
+    public void setStock(Integer stock) {
+        this.stock = stock;
     }
 }
