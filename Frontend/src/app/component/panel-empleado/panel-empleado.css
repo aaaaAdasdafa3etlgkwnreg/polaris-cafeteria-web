@@ -984,6 +984,132 @@
   }
 }
 
+/* RESPONSIVE MÓVIL PEQUEÑO (480px y 360px) */
+@media (max-width: 480px) {
+  .pedido-container {
+    padding: 12px 10px;
+    overflow-x: hidden;
+  }
+
+  .titulo-container {
+    padding: 16px 14px;
+    gap: 12px;
+    border-radius: 16px;
+  }
+
+  .titulo-texto h1 {
+    font-size: 1.55rem;
+  }
+
+  .seccion-pedidos {
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .seccion-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .seccion-header h2 {
+    font-size: 1.05rem;
+  }
+
+  .pedidos-grid-mejorado {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .pedido-tarjeta {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .pedido-info-principal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .info-item {
+    padding: 10px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .pedido-acciones {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-detalle {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .pedido-container {
+    padding: 8px 6px;
+  }
+
+  .titulo-container {
+    padding: 12px 10px;
+    margin-bottom: 16px;
+  }
+
+  .titulo-icono {
+    width: 52px;
+    height: 52px;
+    font-size: 1.7rem;
+  }
+
+  .titulo-texto h1 {
+    font-size: 1.3rem;
+  }
+
+  .contador-pedidos {
+    padding: 10px 12px;
+    min-width: 96px;
+  }
+
+  .contador-numero {
+    font-size: 2rem;
+  }
+
+  .seccion-pedidos {
+    padding: 8px 6px;
+  }
+
+  .pedido-tarjeta {
+    padding: 12px 10px;
+  }
+
+  .pedido-cliente-hora {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .pedido-info-principal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .acciones-cancelacion-grid,
+  .confirmacion-botones {
+    flex-direction: column;
+  }
+
+  .modal-header {
+    padding: 16px;
+  }
+
+  .modal-body {
+    padding: 14px;
+  }
+}
+
 /* ====================================== */
 /* MODO OSCURO (OPCIONAL) */
 /* ====================================== */

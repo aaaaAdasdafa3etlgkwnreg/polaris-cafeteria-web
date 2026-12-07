@@ -51,6 +51,10 @@ export class PedidoService {
     return this.http.get(`${this.baseUrl}/pedido/getall`);
   }
 
+  getByCliente(nombreCliente: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/pedido/cliente/${encodeURIComponent(nombreCliente)}`);
+  }
+
   /**
    * âœ… CORREGIDO - Obtener detalle del pedido CON ACOMPAÃ‘AMIENTOS
    * CAMBIO: Ahora llama a /pedidoItem/pedido/{idPedido}

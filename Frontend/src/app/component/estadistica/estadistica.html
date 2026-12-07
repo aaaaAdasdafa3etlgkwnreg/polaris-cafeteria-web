@@ -1,13 +1,32 @@
 <div class="polaris-dashboard">
 
   <h1 class="title">❄️ Polaris Coffee – Dashboard</h1>
-  <p class="subtitle">Control de ventas ártico</p>
+  <p class="subtitle">Control de ventas y productos estrella</p>
+
+  <div class="filtros-bar glass">
+    <label>
+      <span>Desde</span>
+      <input type="date" [(ngModel)]="inicio" />
+    </label>
+    <label>
+      <span>Hasta</span>
+      <input type="date" [(ngModel)]="fin" />
+    </label>
+    <button type="button" class="btn-filtrar" (click)="buscar()" [disabled]="cargando">
+      {{ cargando ? 'Cargando...' : 'Filtrar' }}
+    </button>
+  </div>
 
   <div class="cards">
 
     <div class="card glass">
       <h3>📊 Ventas de la semana</h3>
       <canvas id="ventasSemanaChart"></canvas>
+    </div>
+
+    <div class="card glass">
+      <h3>⭐ Productos más vendidos</h3>
+      <canvas id="productoChart"></canvas>
     </div>
 
   </div>

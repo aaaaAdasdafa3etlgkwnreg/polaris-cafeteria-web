@@ -56,7 +56,7 @@ export class App {
     this.modalClienteAbierto$ = this.modalClienteService.modalAbierto$;
   }
 
-  protected readonly title = signal('POLARIS-LIMPIO');
+  public readonly title = signal('POLARIS');
 
   /**
    * ✅ Cerrar modal cliente
